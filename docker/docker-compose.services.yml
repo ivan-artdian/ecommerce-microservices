@@ -1,0 +1,231 @@
+name: ecommerce
+
+services:
+
+  discovery-server:
+    build: ../infrastructure/discovery-server
+    ports:
+      - "8761:8761"
+    environment:
+      EUREKA_USERNAME: eureka
+      EUREKA_PASSWORD: eureka_pass
+      SPRING_CLOUD_COMPATIBILITY-VERIFIER_ENABLED: 'false'
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://eureka:eureka_pass@localhost:8761/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ecommerce-net
+
+  auth-service:
+    build: ../services/auth-service
+    ports:
+      - "8081:8081"
+    environment:
+      POSTGRES_HOST: postgres-auth
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_pass
+      EUREKA_HOST: discovery-server
+      SPRING_CLOUD_COMPATIBILITY-VERIFIER_ENABLED: 'false'
+      ZIPKIN_HOST: zipkin
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks:
+      - ecommerce-net
+
+  api-gateway:
+    build: ../services/api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      REDIS_HOST: redis
+      EUREKA_HOST: discovery-server
+      SPRING_CLOUD_COMPATIBILITY-VERIFIER_ENABLED: 'false'
+      ZIPKIN_HOST: zipkin
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks:
+      - ecommerce-net
+
+  product-service:
+    build: ../services/product-service
+    ports:
+      - "8082:8082"
+      - "9090:9090"
+    environment:
+      MONGO_HOST: mongodb-product
+      MONGO_PORT: 27017
+      MONGO_DB: product_db
+      MONGO_USER: product_user
+      MONGO_PASSWORD: product_pass
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      EUREKA_HOST: discovery-server
+      SPRING_CLOUD_COMPATIBILITY-VERIFIER_ENABLED: 'false'
+      ZIPKIN_HOST: zipkin
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks:
+      - ecommerce-net
+
+  search-service:
+    build: ../services/search-service
+    ports:
+      - "8083:8083"
+    environment:
+      ELASTICSEARCH_HOST: elasticsearch
+      ELASTICSEARCH_PORT: 9200
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      EUREKA_HOST: discovery-server
+      SPRING_CLOUD_COMPATIBILITY-VERIFIER_ENABLED: 'false'
+      ZIPKIN_HOST: zipkin
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks:
+      - ecommerce-net
+
+  inventory-service:
+    build: ../services/inventory-service
+    ports:
+      - "8084:8084"
+      - "9091:9091"
+    environment:
+      POSTGRES_HOST: postgres-inventory
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: inventory_db
+      POSTGRES_USER: inventory_user
+      POSTGRES_PASSWORD: inventory_pass
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      EUREKA_HOST: discovery-server
+      SPRING_CLOUD_COMPATIBILITY-VERIFIER_ENABLED: 'false'
+      ZIPKIN_HOST: zipkin
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks:
+      - ecommerce-net
+
+  cart-service:
+    build: ../services/cart-service
+    ports:
+      - "8085:8085"
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: redis_pass
+      EUREKA_HOST: discovery-server
+      SPRING_CLOUD_COMPATIBILITY-VERIFIER_ENABLED: 'false'
+      ZIPKIN_HOST: zipkin
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks:
+      - ecommerce-net
+
+  order-service:
+    build: ../services/order-service
+    ports:
+      - "8086:8086"
+    environment:
+      POSTGRES_HOST: postgres-order
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: order_db
+      POSTGRES_USER: order_user
+      POSTGRES_PASSWORD: order_pass
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: rabbit_user
+      RABBITMQ_PASSWORD: rabbit_pass
+      INVENTORY_GRPC_HOST: inventory-service
+      INVENTORY_GRPC_PORT: 9091
+      PRODUCT_GRPC_HOST: product-service
+      PRODUCT_GRPC_PORT: 9090
+      EUREKA_HOST: discovery-server
+      SPRING_CLOUD_COMPATIBILITY-VERIFIER_ENABLED: 'false'
+      ZIPKIN_HOST: zipkin
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks:
+      - ecommerce-net
+
+  payment-service:
+    build: ../services/payment-service
+    ports:
+      - "8087:8087"
+    environment:
+      POSTGRES_HOST: postgres-payment
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: payment_db
+      POSTGRES_USER: payment_user
+      POSTGRES_PASSWORD: payment_pass
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      EUREKA_HOST: discovery-server
+      SPRING_CLOUD_COMPATIBILITY-VERIFIER_ENABLED: 'false'
+      ZIPKIN_HOST: zipkin
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks:
+      - ecommerce-net
+
+  notification-service:
+    build: ../services/notification-service
+    ports:
+      - "8088:8088"
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: rabbit_user
+      RABBITMQ_PASSWORD: rabbit_pass
+      MAIL_HOST: mailhog
+      MAIL_PORT: 1025
+      EUREKA_HOST: discovery-server
+      SPRING_CLOUD_COMPATIBILITY-VERIFIER_ENABLED: 'false'
+      ZIPKIN_HOST: zipkin
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks:
+      - ecommerce-net
+
+  review-service:
+    build: ../services/review-service
+    ports:
+      - "8089:8089"
+    environment:
+      MONGO_HOST: mongodb-review
+      MONGO_PORT: 27017
+      MONGO_DB: review_db
+      MONGO_USER: review_user
+      MONGO_PASSWORD: review_pass
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      EUREKA_HOST: discovery-server
+      SPRING_CLOUD_COMPATIBILITY-VERIFIER_ENABLED: 'false'
+      ZIPKIN_HOST: zipkin
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks:
+      - ecommerce-net
+
+  frontend:
+    build: ../frontend
+    ports:
+      - "3001:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - ecommerce-net
+
+networks:
+  ecommerce-net:
+    external: true
+    name: ecommerce-net

@@ -1,0 +1,70 @@
+server:
+  port: 8089
+
+spring:
+  application:
+    name: review-service
+  threads:
+    virtual:
+      enabled: true
+  data:
+    mongodb:
+      uri: mongodb://${MONGO_USER:review_user}:${MONGO_PASSWORD:review_pass}@${MONGO_HOST:localhost}:${MONGO_PORT:27017}/${MONGO_DB:review_db}?authSource=admin
+  cloud:
+    stream:
+      kafka:
+        binder:
+          brokers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+      bindings:
+        # Producer (write side) — StreamBridge uses binding name reviewCreated-out-0
+        reviewCreated-out-0:
+          destination: review.created
+          content-type: application/json
+        # Consumer (read side) — functional bean name must match binding
+        reviewCreated-in-0:
+          destination: review.created
+          group: review-service-read-model
+          content-type: application/json
+      function:
+        definition: reviewCreated
+
+mongock:
+  migration-scan-package: com.ecommerce.review.migration
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://${EUREKA_USERNAME:eureka}:${EUREKA_PASSWORD:eureka_pass}@${EUREKA_HOST:localhost}:8761/eureka/
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,refresh
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: http://${ZIPKIN_HOST:localhost}:9411/api/v2/spans
+
+logging:
+  pattern:
+    console: |-
+      {"timestamp":"%d{yyyy-MM-dd'T'HH:mm:ss.SSSZ}","level":"%level",
+      "service":"${spring.application.name}","traceId":"%X{traceId}",
+      "spanId":"%X{spanId}","thread":"%thread","logger":"%logger{36}",
+      "message":"%msg"}%n
+  level:
+    com.ecommerce: INFO

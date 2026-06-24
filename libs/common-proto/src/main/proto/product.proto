@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package com.ecommerce.grpc.product;
+
+option java_package = "com.ecommerce.grpc.product";
+option java_outer_classname = "ProductProto";
+option java_multiple_files = true;
+
+service ProductGrpcService {
+  // Get product prices for order snapshot
+  rpc GetProductPrices(GetProductPricesRequest) returns (GetProductPricesResponse);
+
+  // Get single product details
+  rpc GetProduct(GetProductRequest) returns (GetProductResponse);
+}
+
+message GetProductPricesRequest {
+  repeated string product_ids = 1;
+}
+
+message GetProductPricesResponse {
+  repeated ProductPrice prices = 1;
+}
+
+message ProductPrice {
+  string product_id = 1;
+  string name = 2;
+  // price in smallest currency unit (e.g. cents)
+  int64 price_cents = 3;
+  string currency = 4;
+  bool active = 5;
+}
+
+message GetProductRequest {
+  string product_id = 1;
+}
+
+message GetProductResponse {
+  string product_id = 1;
+  string name = 2;
+  string description = 3;
+  int64 price_cents = 4;
+  string currency = 5;
+  string category = 6;
+  bool active = 7;
+}

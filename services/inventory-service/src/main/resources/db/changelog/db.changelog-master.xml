@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="001-create-stock-items" author="ecommerce">
+        <createTable tableName="stock_items">
+            <column name="product_id" type="VARCHAR(100)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="available_quantity" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="reserved_quantity" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMPTZ">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMPTZ">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <addDefaultValue tableName="stock_items" columnName="available_quantity" defaultValueNumeric="0"/>
+        <addDefaultValue tableName="stock_items" columnName="reserved_quantity" defaultValueNumeric="0"/>
+
+        <createIndex tableName="stock_items" indexName="idx_stock_items_available"
+                     unique="false">
+            <column name="available_quantity"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="002-add-check-constraint" author="ecommerce">
+        <sql>
+            ALTER TABLE stock_items
+                ADD CONSTRAINT chk_available_non_negative CHECK (available_quantity >= 0),
+                ADD CONSTRAINT chk_reserved_non_negative CHECK (reserved_quantity >= 0);
+        </sql>
+        <rollback>
+            <sql>
+                ALTER TABLE stock_items
+                    DROP CONSTRAINT IF EXISTS chk_available_non_negative,
+                    DROP CONSTRAINT IF EXISTS chk_reserved_non_negative;
+            </sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
